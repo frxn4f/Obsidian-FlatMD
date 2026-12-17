@@ -52,13 +52,13 @@ describe("convertMarkdown images", () => {
     assert.equal(summary.errors.length, 0);
     assert.ok(markdown.startsWith("---\ntitle: Nota\ncover: ![[foto.png]]\n---"));
     assert.ok(markdown.includes("> [!info] Aviso"));
-    assert.ok(markdown.includes(`> Antes <img src="${dataUri}" alt="Plano" width="640"> después`));
-    assert.ok(markdown.includes(`| a | ![Captura](${dataUri}) |`));
+    assert.ok(markdown.includes(`> Antes <img src="${dataUri}" alt="Plano" title="foto.png" width="640"> después`));
+    assert.ok(markdown.includes(`| a | ![Captura](${dataUri} "mi foto.png") |`));
     assert.ok(markdown.includes("```ts\n![[foto.png]]\n```"));
     assert.ok(markdown.includes("[[foto.png]]"));
     assert.ok(markdown.includes("[la guía](https://example.com)"));
     assert.ok(markdown.includes("![Externa](https://example.com/a.png)"));
-    assert.ok(markdown.includes(`![Diagrama](${dataUri})`));
+    assert.ok(markdown.includes(`![Diagrama](${dataUri} "año.png")`));
     assert.equal(summary.outputBytes, utf8ByteLength(markdown));
     assert.equal(source.includes("cover: ![[foto.png]]"), true);
   });
@@ -70,11 +70,54 @@ describe("convertMarkdown images", () => {
     assert.equal(markdown, `![plano.png](${dataUri})`);
   });
 
+  it("keeps a custom alt and puts the file name in the title", async () => {
+    const { markdown } = await convertFixture("![[fotos/plano.png|Esquema]]", {
+      "fotos/plano.png": png,
+    });
+    assert.equal(markdown, `![Esquema](${dataUri} "plano.png")`);
+  });
+
+  it("uses the file name when a markdown image has no alt text", async () => {
+    const { markdown } = await convertFixture("![](fotos/plano.png)", {
+      "fotos/plano.png": png,
+    });
+    assert.equal(markdown, `![plano.png](${dataUri})`);
+  });
+
+  it("does not repeat the file name when it is already the alt text", async () => {
+    const { markdown } = await convertFixture("![plano.png](fotos/plano.png)", {
+      "fotos/plano.png": png,
+    });
+    assert.equal(markdown, `![plano.png](${dataUri})`);
+  });
+
+  it("reuses a shared encoded cache and reads each file once", async () => {
+    const { reader, reads } = memoryReader({ "foto.png": png });
+    const encodedCache = new Map();
+    const settings = DEFAULT_SETTINGS;
+    await convertMarkdown({
+      markdown: "![[foto.png]]",
+      sourcePath: "a.md",
+      settings,
+      reader,
+      encodedCache,
+    });
+    await convertMarkdown({
+      markdown: "Otra ![[foto.png]]",
+      sourcePath: "b.md",
+      settings,
+      reader,
+      encodedCache,
+    });
+    assert.equal(reads.get("foto.png"), 1);
+    assert.equal(encodedCache.size, 1);
+  });
+
   it("embeds a parenthesised path and does not touch the text around it", async () => {
     const { markdown } = await convertFixture("antes ![Captura](Captura (1).png) después", {
       "Captura (1).png": png,
     });
-    assert.equal(markdown, `antes ![Captura](${dataUri}) después`);
+    assert.equal(markdown, `antes ![Captura](${dataUri} "Captura (1).png") después`);
   });
 
   it("inlines a reference image and leaves the definition in place", async () => {
@@ -85,7 +128,7 @@ describe("convertMarkdown images", () => {
 
     assert.equal(reads.get("adjuntos/plano.png"), 1);
     assert.equal(summary.converted, 1);
-    assert.ok(markdown.includes(`![Plano](${dataUri} "Sala")`));
+    assert.ok(markdown.includes(`![Plano](${dataUri} "plano.png Sala")`));
     assert.ok(markdown.includes("[plano]: adjuntos/plano.png \"Sala\""));
     assert.ok(markdown.includes("[ver archivo][plano]"));
   });

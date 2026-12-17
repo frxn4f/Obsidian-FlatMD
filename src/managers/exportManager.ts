@@ -170,7 +170,7 @@ async function writeVaultFile(app: App, relativePath: string, markdown: string):
   await app.vault.create(normalized, markdown);
 }
 
-async function ensureVaultFolder(app: App, folder: string): Promise<void> {
+export async function ensureVaultFolder(app: App, folder: string): Promise<void> {
   if (!folder) return;
 
   let current = "";
@@ -185,7 +185,11 @@ async function ensureVaultFolder(app: App, folder: string): Promise<void> {
   }
 }
 
-function askOverwrite(app: App, currentPath: string, alternativeName: string): Promise<"overwrite" | "rename" | "cancel"> {
+export function askOverwrite(
+  app: App,
+  currentPath: string,
+  alternativeName: string,
+): Promise<"overwrite" | "rename" | "cancel"> {
   return new Promise((resolve) => {
     const modal = new OverwriteModal(app, currentPath, alternativeName, resolve);
     modal.open();

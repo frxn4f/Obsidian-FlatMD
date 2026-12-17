@@ -25,6 +25,8 @@ describe("repositorio", () => {
   it("incluye los archivos necesarios para clonar y comprobar el proyecto", () => {
     const expected = [
       "README.md",
+      "README.es.md",
+      "LICENSE",
       "CONTRIBUTING.md",
       "CHANGELOG.md",
       "manifest.json",

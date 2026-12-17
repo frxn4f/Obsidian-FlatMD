@@ -24,7 +24,9 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   heif: "image/heif",
 };
 
-const BASE64_CHUNK = 0x2000;
+const BASE64_TABLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+// Three input bytes become four characters. Keep each piece modest so the string stays flat.
+const BASE64_INPUT_BYTES = 24576;
 
 export function mimeTypeForExtension(extension: string): string | null {
   if (!extension) return null;
@@ -54,13 +56,35 @@ export function extensionOf(reference: string): string {
 }
 
 export function encodeBase64(bytes: Uint8Array): string {
-  // btoa throws or overflows the stack if the whole file is passed as one argument.
-  let binary = "";
-  for (let index = 0; index < bytes.length; index += BASE64_CHUNK) {
-    const chunk = bytes.subarray(index, index + BASE64_CHUNK);
-    binary += String.fromCharCode(...chunk);
+  const parts: string[] = [];
+  const main = bytes.length - (bytes.length % 3);
+
+  for (let offset = 0; offset < main; offset += BASE64_INPUT_BYTES) {
+    const end = Math.min(offset + BASE64_INPUT_BYTES, main);
+    let piece = "";
+    for (let index = offset; index < end; index += 3) {
+      const value =
+        ((bytes[index] ?? 0) << 16) | ((bytes[index + 1] ?? 0) << 8) | (bytes[index + 2] ?? 0);
+      piece +=
+        base64Char(value >>> 18) + base64Char(value >>> 12) + base64Char(value >>> 6) + base64Char(value);
+    }
+    parts.push(piece);
   }
-  return btoa(binary);
+
+  const extra = bytes.length - main;
+  if (extra === 1) {
+    const value = (bytes[main] ?? 0) << 16;
+    parts.push(`${base64Char(value >>> 18)}${base64Char(value >>> 12)}==`);
+  } else if (extra === 2) {
+    const value = ((bytes[main] ?? 0) << 16) | ((bytes[main + 1] ?? 0) << 8);
+    parts.push(`${base64Char(value >>> 18)}${base64Char(value >>> 12)}${base64Char(value >>> 6)}=`);
+  }
+
+  return parts.join("");
+}
+
+function base64Char(value: number): string {
+  return BASE64_TABLE.charAt(value & 63);
 }
 
 export function encodeImage(bytes: Uint8Array, extension: string): EncodedImage | null {

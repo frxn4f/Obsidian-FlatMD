@@ -1,0 +1,29 @@
+name: Error
+description: Algo del plugin no funciona como esperabas
+title: "Error: "
+body:
+  - type: textarea
+    id: expected
+    attributes:
+      label: Qué esperabas
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Qué ha ocurrido
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Ejemplo mínimo
+      description: Pega solo el fragmento de Markdown necesario. No incluyas notas con datos personales ni rutas de tu equipo.
+  - type: input
+    id: versions
+    attributes:
+      label: Versiones
+      description: Versión de Obsidian, versión del plugin y sistema operativo.
+      placeholder: Obsidian 1.7.7, plugin 0.1.0, Linux
+    validations:
+      required: true

@@ -1,0 +1,16 @@
+name: Propuesta
+description: Una mejora concreta del plugin
+title: "Propuesta: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qué problema quieres resolver
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Qué cambio propones
+    validations:
+      required: true

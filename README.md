@@ -1,36 +1,47 @@
 # FlatMD - Self-Contained Exporter
 
-Copia o exporta la nota activa de Obsidian como un Markdown que lleva consigo sus imágenes locales. Esas imágenes se convierten en Data URIs. La nota abierta y el resto de archivos del vault no se modifican.
+[Versión en español](README.es.md)
 
-Sirve para pegar una nota en otro sitio, o para guardar un `.md` que se pueda abrir fuera de Obsidian sin depender de las rutas del vault.
+I publish the writeups of my machines on [my GitBook](https://frxn4fp.gitbook.io/). I used to upload every image on its own, and the paste came out in the wrong format. I got tired of that and built this plugin: with **Copy note** I can go straight to GitBook, paste, and the note is already in the right format, ready to publish.
 
-El repositorio de GitHub es `obsidian-flatmd`. El identificador del plugin, y por tanto el nombre de su carpeta dentro del vault, es `self-contained-markdown-exporter`.
+Copy or export an Obsidian note as Markdown that carries its local images. Those images become data URIs. The open note and the rest of the vault stay unchanged.
 
-## Funcionalidades
+It is meant for pasting a note somewhere else, or for saving a `.md` file that opens outside Obsidian without depending on vault paths. A whole folder can also be exported as a `.zip` of those same notes.
 
-Hay dos comandos:
+The GitHub repository is [`obsidian-flatmd`](https://github.com/frxn4f/Obsidian-FlatMD). The plugin id, and therefore the folder name inside the vault, is `self-contained-markdown-exporter`.
 
-- **Copy note.** Procesa la nota activa y copia el Markdown al portapapeles.
-- **Export note.** Procesa la nota y escribe un archivo `.md` nuevo.
+## Features
 
-El procesamiento hace esto:
+There are four commands:
 
-- Detecta imágenes wiki (`![[foto.png]]`) e imágenes Markdown (`![texto](ruta)`).
-- Resuelve la ruta dentro del vault, lee el archivo y lo codifica en Base64.
-- Sustituye la referencia por una Data URI.
-- Conserva el texto alternativo. Si la referencia indica un tamaño, el resultado usa una etiqueta `<img>` con `width` y `height`.
-- Si la imagen wiki no tiene texto alternativo, usa el nombre del archivo.
-- Deja igual las imágenes `http` y `https`. No las descarga.
-- Si una imagen local falta o no se puede leer, conserva la referencia original y sigue con las demás.
-- No toca las imágenes que están en un bloque de código, en código en línea, en el frontmatter o en un comentario HTML cerrado.
-- No convierte enlaces normales ni transclusiones de otras notas.
-- Avisa al terminar, si el ajuste está activo, con los recursos detectados, convertidos, omitidos, los errores y el tamaño aproximado.
+- **Copy note.** Processes the active note and copies the Markdown to the clipboard.
+- **Export note.** Processes the note and writes a new `.md` file.
+- **Export folder.** Opens the folder of the active note and exports its Markdown notes to a `.zip`.
+- **Export notes.** Opens the same dialog so you can pick the folder and uncheck notes.
 
-La misma imagen usada varias veces se lee y se codifica una sola vez. El Base64 puede repetirse en el resultado: cada aparición necesita su propia Data URI.
+The same action is on the file explorer: right-click a folder and choose **Exportar carpeta…**.
 
-## Ejemplos
+Processing does this:
 
-Una imagen wiki sin texto alternativo usa el nombre del archivo. Este PNG es de 1×1 píxel, para que la Data URI quepa aquí; una imagen real produce el mismo tipo de resultado, con un Base64 más largo.
+- Finds wiki images (`![[foto.png]]`) and Markdown images (`![text](path)`).
+- Resolves the path inside the vault, reads the file and encodes it as Base64.
+- Replaces the reference with a data URI.
+- Keeps the alt text. When the reference has no alt text, the file name (with its extension, without the folder) becomes the alt text, so it stays visible in the source.
+- When the note already has alt text, that text stays and the file name goes in the title: `![Diagram](data:image/png;base64,... "diagram.png")`. An existing title stays after the file name.
+- When the reference sets a size, the result is an `<img>` tag with `width` and `height`, and the file name in `alt` or `title` by the same rule.
+- Leaves `http` and `https` images unchanged. It does not download them.
+- When a local image is missing or cannot be read, keeps the original reference and continues with the rest.
+- Does not touch images inside a code block, inline code, the frontmatter, or a closed HTML comment.
+- Does not convert ordinary links or embeds of other notes.
+- When the setting is on, reports detected, converted and skipped resources, errors and the approximate size.
+
+The same image used several times in one note is read and encoded once. The same image used by several notes of one folder export is also read once. Base64 can still repeat in the result: each occurrence needs its own data URI.
+
+A folder export only includes `.md` files, recursively. Canvases, PDFs and other files are left out. Wikilinks such as `[[Note]]` stay as they are. Empty folders are not written into the zip.
+
+## Examples
+
+A wiki image without alt text uses the file name. This PNG is 1×1 pixel so the data URI fits here; a real image produces the same kind of result, with a longer Base64 string.
 
 ```markdown
 ![[punto.png]]
@@ -40,106 +51,120 @@ Una imagen wiki sin texto alternativo usa el nombre del archivo. Este PNG es de 
 ![punto.png](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==)
 ```
 
-Con texto alternativo:
+With alt text, the file name stays in the title:
 
 ```markdown
-![[diagram.png|Esquema]]
+![[diagram.png|Diagram]]
 ```
 
 ```markdown
-![Esquema](data:image/png;base64,...)
+![Diagram](data:image/png;base64,... "diagram.png")
 ```
 
-Con ancho, o con ancho y alto (`640x480`), el Markdown no tiene dónde guardar el tamaño. El plugin escribe un `<img>`:
+With a width, or a width and height (`640x480`), Markdown has nowhere to store the size. The plugin writes an `<img>`:
 
 ```markdown
-![[diagram.png|Esquema|640]]
+![[diagram.png|Diagram|640]]
 ```
 
 ```html
-<img src="data:image/png;base64,..." alt="Esquema" width="640">
+<img src="data:image/png;base64,..." alt="Diagram" title="diagram.png" width="640">
 ```
 
-Una ruta Markdown relativa o codificada se resuelve y se incrusta igual:
+A relative or encoded Markdown path is resolved and embedded the same way. The file name stays in the title:
 
 ```markdown
-![Captura](adjuntos/captura%20de%20pantalla.png)
+![Capture](attachments/screen%20shot.png)
 ```
 
 ```markdown
-![Captura](data:image/png;base64,...)
+![Capture](data:image/png;base64,... "screen shot.png")
 ```
 
-Una imagen externa se queda como está:
+An external image stays as it is:
 
 ```markdown
-![Captura](https://example.com/a.png)
+![Capture](https://example.com/a.png)
 ```
 
-## Instalación
+## Installation
 
-Si el plugin está en el directorio de plugins de la comunidad, se instala desde Obsidian: Ajustes → Plugins de la comunidad → activar los plugins de la comunidad → buscar **Self-Contained Markdown Exporter**.
+Once the plugin is in the community plugin directory, install it from Obsidian: Settings → Community plugins → turn on community plugins → search for **Self-Contained Markdown Exporter**.
 
-Hasta entonces, la instalación es manual y usa los archivos de una release de GitHub, no el código fuente.
+Until then, installation is manual and uses the files from a GitHub release, not the source tree.
 
-1. Abre las releases del repositorio `obsidian-flatmd` y elige la versión que coincida con `manifest.json`. La primera es `0.1.0`.
-2. Descarga `main.js` y `manifest.json`. Son archivos sueltos de la release, no hace falta descomprimir un zip.
-3. En el vault, crea esta carpeta:
+1. Open the releases of `obsidian-flatmd` and pick the version that matches `manifest.json`. This one is `1.0.0`.
+2. Download `main.js` and `manifest.json`. They are loose release files. You do not need to unzip anything.
+3. In the vault, create this folder:
 
    ```text
    <vault>/.obsidian/plugins/self-contained-markdown-exporter/
    ```
 
-   El nombre de la carpeta es el `id` del plugin. No uses `obsidian-flatmd`.
-4. Copia ahí los dos archivos, directamente en esa carpeta.
-5. En Obsidian, abre Ajustes → Plugins de la comunidad, desactiva el modo restringido y activa **Self-Contained Markdown Exporter**.
-6. Si ya estaba instalado, desactívalo y actívalo otra vez después de sustituir `main.js`.
+   The folder name is the plugin `id`. Do not use `obsidian-flatmd`.
+4. Copy the two files directly into that folder.
+5. In Obsidian, open Settings → Community plugins, turn off restricted mode and enable **Self-Contained Markdown Exporter**.
+6. If it was already installed, disable it and enable it again after replacing `main.js`.
 
-Este plugin no usa `styles.css`.
+This plugin does not use `styles.css`.
 
-## Uso
+## Usage
 
-Abre la nota y la paleta de comandos. Obsidian antepone el nombre del plugin, así que los comandos aparecen como:
+Open the note and the command palette. Obsidian prefixes the plugin name, so the commands appear as:
 
 - `Self-Contained Markdown Exporter: Copy note`
 - `Self-Contained Markdown Exporter: Export note`
+- `Self-Contained Markdown Exporter: Export folder`
+- `Self-Contained Markdown Exporter: Export notes`
 
-**Copy note** copia el Markdown resultante. Las imágenes locales van como Data URI en el texto, no como archivos del portapapeles.
+**Copy note** copies the resulting Markdown. Local images are data URIs in the text, not clipboard files.
 
-**Export note** abre un cuadro para elegir el nombre y la carpeta del vault. El nombre inicial sale del patrón configurado; si no has cambiado nada, es el de la nota. **Guardar en el vault** crea un archivo nuevo en esa carpeta. En la aplicación de escritorio, **Guardar como…** abre el diálogo del sistema y puede guardar fuera del vault.
+**Export note** opens a dialog for the file name and the vault folder. The initial name comes from the configured pattern. If you have not changed it, it is the note name. **Save in the vault** creates a new file in that folder. On the desktop app, **Save as…** opens the system dialog and can save outside the vault.
 
-Si el archivo ya existe, puedes sobrescribirlo, guardarlo con un sufijo (`nota-2.md`, `nota-3.md`, …) o cancelar. El plugin no usa como destino la nota que está abierta.
+If the file already exists, you can overwrite it, save it with a suffix (`note-2.md`, `note-3.md`, …) or cancel. The plugin will not use the open note as the destination.
 
-Si no hay una nota Markdown activa, aparece un aviso y no se hace nada.
+If there is no active Markdown note, a notice appears and nothing happens.
 
-## Configuración
+**Export folder** and **Export notes**, and the folder context menu, open one dialog. It lists the Markdown notes under the folder, all checked. You can uncheck notes, and you can change the zip layout and the file names for this export. Those two choices are saved as the new defaults.
 
-Los ajustes están en Ajustes → Self-Contained Markdown Exporter.
+Inside the zip, paths are relative to the chosen folder: exporting `Client` puts `Client/notes/meeting.md` at `notes/meeting.md`. The file is named `Client.zip`. Flattening puts every note in the zip root. If two names collide, the plugin uses the same suffix as a single export.
 
-| Ajuste | Qué hace | Inicial |
+On desktop, the system save dialog asks where to put the `.zip`. On mobile there is no system dialog, so the zip is saved in the vault, in the configured export folder, with the same overwrite, suffix or cancel choice.
+
+If an image is missing or over the size limit, the note is still exported and the original reference is kept. A review lists those cases. **Export anyway** writes the zip. **Cancel** writes nothing. Cancelling while notes are being processed also writes nothing.
+
+## Settings
+
+The settings are under Settings → Self-Contained Markdown Exporter.
+
+| Setting | What it does | Initial |
 | --- | --- | --- |
-| Convertir imágenes | Si se desactiva, la copia y la exportación mantienen las referencias originales. | Activado |
-| Carpeta de exportación | Carpeta del vault que se propone al exportar. Vacía para elegirla cada vez. | Vacía |
-| Nombre del archivo | Patrón del nombre. Admite `{{noteName}}`, `{{date}}` y `{{time}}`. | `{{noteName}}` |
-| Tamaño máximo por imagen | Megabytes del archivo original. Por encima de ese tamaño la imagen no se incrusta. `0` desactiva el límite. | 8 |
-| Tamaño máximo del documento | Megabytes del Markdown resultante. `0` desactiva el límite. | 30 |
-| Recursos inexistentes | Conserva la referencia. La otra opción añade además un comentario HTML. | Conservar la referencia |
-| Conservar referencias externas | Las imágenes `http` y `https` se quedan igual. Si se desactiva, pasan a ser enlaces y tampoco se descargan. | Activado |
-| Mostrar resumen | Aviso al terminar con los contadores y el tamaño. Los fallos al copiar o guardar se avisan igualmente, y también el aviso de que la conversión está desactivada. | Activado |
+| Convert images | When off, copy and export keep the original references. | On |
+| Export folder | Vault folder proposed when exporting one note, and the vault folder used for a zip on mobile. Empty to choose each time. | Empty |
+| File name | Name pattern. Accepts `{{noteName}}`, `{{date}}` and `{{time}}`. | `{{noteName}}` |
+| Zip layout | Keep subfolders, or flatten every note into the zip root. | Keep subfolders |
+| Names inside the zip | Original note name, or the file name pattern above. | Original name |
+| Maximum size per image | Megabytes of the original file. Above that size the image is not embedded. `0` disables the limit. | 8 |
+| Maximum document size | Megabytes of the resulting Markdown. `0` disables the limit. | 30 |
+| Missing resources | Keep the reference. The other option also adds an HTML comment. | Keep the reference |
+| Keep external references | `http` and `https` images stay as they are. When off, they become links and are still not downloaded. | On |
+| Show summary | Notice at the end with the counters and the size. Failures while copying or saving are reported anyway, and so is the notice that conversion is off. The saved zip path is always reported. | On |
 
-`{{date}}` es la fecha local del equipo, `AAAA-MM-DD`. `{{time}}` es la hora local, `HHMM`.
+`{{date}}` is the computer's local date, `YYYY-MM-DD`. `{{time}}` is the local time, `HHMM`. A folder export uses one timestamp for the whole zip.
 
-El Base64 ocupa aproximadamente un tercio más que el archivo binario, más el prefijo `data:`. Conviene que el límite del documento sea mayor que la suma de las imágenes.
+Base64 is about a third larger than the binary file, plus the `data:` prefix. The document limit should be higher than the sum of the images.
 
-## Archivos y red
+The end of the settings tab links to the blog, LinkedIn and GitHub.
 
-El plugin lee las imágenes de la nota que ya están en el vault. No descarga recursos de internet y no envía el contenido de la nota a ningún servicio. No hay cuenta de usuario ni telemetría.
+## Files and network
 
-En escritorio, **Guardar como…** escribe un archivo en la ruta que eliges. Esa ruta puede estar fuera del vault. **Guardar en el vault** crea un archivo nuevo dentro del vault y no modifica la nota abierta.
+The plugin reads images that are already in the vault. It does not download internet resources and it does not send the note to any service. There is no account and no telemetry.
 
-## Desarrollo
+On desktop, **Save as…** writes a file at the path you choose. That path can be outside the vault. **Save in the vault** creates a new file inside the vault and does not modify the open note. A folder export creates one `.zip` and does not modify the source notes.
 
-Hace falta Node.js 22 o posterior. Clona `obsidian-flatmd` y entra en esa carpeta:
+## Development
+
+Node.js 22 or newer is required. Clone `obsidian-flatmd` and enter that folder:
 
 ```sh
 cd obsidian-flatmd
@@ -147,9 +172,9 @@ npm ci
 npm run dev
 ```
 
-`npm run dev` recompila `main.js` cuando cambia el código. `main.js` no forma parte del repositorio: solo se publica en las releases.
+`npm run dev` rebuilds `main.js` when the code changes. `main.js` is not part of the repository: it is published only in releases.
 
-Otros scripts:
+Other scripts:
 
 ```sh
 npm run build
@@ -159,66 +184,76 @@ npm test
 npm run check
 ```
 
-`npm run check` ejecuta el linter, la comprobación de tipos, las pruebas, la compilación y una revisión de `main.js`.
+`npm run check` runs the linter, the type check, the tests, the build and a review of `main.js`.
 
-Las pruebas cubren el análisis del Markdown, la resolución de rutas, la conversión a Data URI, los límites de tamaño, los nombres de exportación y el texto del resumen. No arrancan Obsidian.
+The tests cover Markdown scanning, path resolution, data URI conversion, size limits, export names, zip entry names and the summary text. They do not launch Obsidian.
 
-Para probar el plugin mientras se desarrolla, la carpeta del repositorio puede enlazarse dentro de `.obsidian/plugins/self-contained-markdown-exporter`. Después de cada compilación hay que desactivar y activar el plugin, o recargar Obsidian. Conviene usar un vault de prueba, no el vault principal.
+To try the plugin while developing, the repository folder can be linked inside `.obsidian/plugins/self-contained-markdown-exporter`. After each build, disable and enable the plugin, or reload Obsidian. Use a test vault, not the main vault.
 
-## Estructura del proyecto
+## Project layout
 
 ```text
 src/
-  main.ts                         comandos y coordinación
-  types.ts                        ajustes y resultado de la conversión
-  summary.ts                      texto del aviso final
-  vaultPath.ts                    rutas relativas al vault
+  main.ts                         commands and coordination
+  types.ts                        settings and conversion result
+  summary.ts                      final notice text
+  vaultPath.ts                    paths relative to the vault
   processors/
-    scanMarkdown.ts               referencias, código y frontmatter
-    markdownProcessor.ts          conversión de la nota
-    renderImage.ts                Data URI, img y enlaces
-    resourceProcessor.ts          MIME, Base64 y tamaño
+    scanMarkdown.ts               references, code and frontmatter
+    markdownProcessor.ts          note conversion
+    renderImage.ts                data URI, img and links
+    resourceProcessor.ts          MIME, Base64 and size
   resolvers/
-    referenceResolver.ts          candidatos de ruta, sin Obsidian
-    vaultLookup.ts                adaptación a la API del vault
+    referenceResolver.ts          path candidates, without Obsidian
+    vaultLookup.ts                adapter for the vault API
   managers/
     clipboardManager.ts
     exportManager.ts
     exportPaths.ts
+    folderExport.ts               folder dialog, review and zip save
     progressController.ts
+    zipArchive.ts
+    zipEntries.ts
   settings/
     settings.ts
     settingsTab.ts
 tests/
 ```
 
-`referenceResolver.ts` no importa Obsidian: decide qué rutas son válidas y se queda dentro del vault. `vaultLookup.ts` es la pieza que llama a `metadataCache` y a `vault.readBinary`.
+`referenceResolver.ts` does not import Obsidian: it decides which paths are valid and stays inside the vault. `vaultLookup.ts` is the piece that calls `metadataCache` and `vault.readBinary`.
 
-## Compatibilidad
+## Compatibility
 
-`manifest.json` declara como versión mínima de Obsidian la 1.5.0. El código se comprueba con el compilador de TypeScript contra los tipos del paquete `obsidian` fijado en `package-lock.json` (1.14.4 en esta versión del repositorio).
+`manifest.json` declares Obsidian 1.5.0 as the minimum version. The code is type-checked against the `obsidian` package pinned in `package-lock.json`.
 
-Las pruebas automáticas se ejecutan con Node.js 22. No abren la aplicación de Obsidian.
+Automated tests run on Node.js 22. They do not open Obsidian.
 
-Copiar y guardar dentro del vault están escritos para escritorio y móvil. **Guardar como…** usa el diálogo de Electron y solo se ofrece cuando `Platform.isDesktopApp` es verdadero.
+Copying and saving inside the vault are written for desktop and mobile. **Save as…** uses the Electron dialog and is offered only when `Platform.isDesktopApp` is true. On mobile, a folder zip is saved inside the vault instead.
 
-## Limitaciones conocidas
+## Known limitations
 
-- No descarga imágenes externas. Un esquema que no sea `http`, `https` o una Data URI, por ejemplo `file://`, no se lee.
-- No incrusta PDF, audio, vídeo ni otros adjuntos. `![[Otra nota]]` se deja igual.
-- Una imagen sin extensión solo se incrusta si la resolución wiki de Obsidian encuentra un archivo de imagen. En Markdown no se busca un archivo por el nombre suelto cuando la ruta escrita no existe: así se evita incrustar otra imagen que tenga el mismo nombre en otra carpeta.
-- Si hay varios archivos con el mismo nombre, la referencia wiki usa el que devuelve `getFirstLinkpathDest`.
-- Un alias que es solo un número, o `anchoxalto` con la `x` minúscula, se trata como tamaño. `![[foto.png|500]]` no conserva «500» como texto alternativo.
-- No se procesan las etiquetas HTML `<img>` ni las rutas que solo aparecen en propiedades del frontmatter.
-- Los bloques de código con sangría de cuatro espacios no se reconocen. Un bloque cercado sin cierre protege el resto de la nota. Un comentario HTML sin `-->` no se protege.
-- Una definición de referencia se reconoce al principio del documento, después de una línea en blanco, después de un bloque protegido o junto a otra definición. El título tiene que estar en la misma línea. La definición se conserva; la imagen que la usa se sustituye por una imagen autocontenida.
-- El tipo MIME sale de la extensión. El plugin no comprueba que los bytes sean realmente de ese formato. HEIC, HEIF y SVG pueden no verse en todos los visores de Markdown.
-- El límite de tamaño se revisa entre imágenes. Cancelar también: si cancelas durante la lectura de un archivo, esa lectura termina y después se descarta toda la operación.
-- El aviso de progreso aparece cuando la nota tiene al menos ocho referencias que ya se ven como imagen: con una extensión reconocida, o externas. Una referencia wiki sin extensión no cuenta para ese umbral, aunque luego se resuelva a una imagen.
-- El portapapeles del sistema puede rechazar un texto muy grande. El aviso muestra el tamaño para que se pueda ver antes.
-- La licencia del proyecto todavía no está elegida. Hasta que haya un archivo `LICENSE`, no des por hecho que puedes redistribuir el código.
+- It does not download external images. A scheme other than `http`, `https` or a data URI, for example `file://`, is not read.
+- It does not embed PDFs, audio, video or other attachments. `![[Another note]]` is left unchanged. A folder zip contains only Markdown notes.
+- An image without an extension is embedded only when Obsidian's wiki resolution finds an image file. In Markdown, a loose name is not searched in another folder when the written path does not exist: that avoids embedding a different image that happens to share the name.
+- When several files share a name, a wiki reference uses the file returned by `getFirstLinkpathDest`.
+- An alias that is only a number, or `widthxheight` with a lowercase `x`, is treated as a size. `![[photo.png|500]]` does not keep `500` as alt text.
+- HTML `<img>` tags are not processed, and neither are paths that appear only in frontmatter properties.
+- Code blocks indented with four spaces are not recognized. An unclosed fenced block protects the rest of the note. An HTML comment without `-->` is not protected.
+- A reference definition is recognized at the start of the document, after a blank line, after a protected block, or next to another definition. The title has to be on the same line. The definition is kept; the image that uses it is replaced with a self-contained image.
+- The MIME type comes from the extension. The plugin does not check that the bytes really are that format. HEIC, HEIF and SVG may not render in every Markdown viewer.
+- The size limit is checked between images. So is cancel: if you cancel while a file is being read, that read finishes and then the whole operation is discarded.
+- The progress notice for one note appears when the note has at least eight references that already look like images: a recognized extension, or external ones. A wiki reference without an extension does not count toward that threshold, even if it later resolves to an image. A folder export shows progress per note from the first note.
+- The system clipboard can reject a very large text. The notice shows the size so you can see it beforehand.
+- The image file name kept in the source is the file name with its extension, not the folder. It is visible in the Markdown source. It is not printed as a caption under the image.
 
-## Contribuir
+## Credits
 
-Los informes de errores y las propuestas están en las plantillas de GitHub. La forma de preparar un cambio está en [CONTRIBUTING.md](CONTRIBUTING.md).
+FRXN.
 
+- Blog: https://frxn4fp.gitbook.io/
+- LinkedIn: https://linkedin.com/in/frxn
+- GitHub: https://github.com/frxn4f/Obsidian-FlatMD
+
+## Contributing
+
+Bug reports and feature requests use the GitHub templates. How to prepare a change is described in [CONTRIBUTING.md](CONTRIBUTING.md). The license is [MIT](LICENSE).

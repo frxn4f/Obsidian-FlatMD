@@ -1,7 +1,8 @@
-import { MarkdownView, Notice, Platform, Plugin, TFile, type App } from "obsidian";
+import { MarkdownView, Notice, Platform, Plugin, TFile, TFolder, type App } from "obsidian";
 import { copyText } from "./managers/clipboardManager.ts";
 import { askExportDestination, writeExportedMarkdown } from "./managers/exportManager.ts";
 import { buildExportFileName } from "./managers/exportPaths.ts";
+import { activeNoteFolder, runFolderExport } from "./managers/folderExport.ts";
 import { ProgressController } from "./managers/progressController.ts";
 import { convertMarkdown } from "./processors/markdownProcessor.ts";
 import { createVaultResourceReader } from "./resolvers/vaultLookup.ts";
@@ -37,6 +38,38 @@ export default class SelfContainedMarkdownExporterPlugin extends Plugin {
         void this.exportActiveNote();
       },
     });
+
+    this.addCommand({
+      id: "export-folder",
+      name: "Export folder",
+      callback: () => {
+        const folder = activeNoteFolder(this.app);
+        if (folder === null) {
+          new Notice("No hay ninguna nota Markdown activa.");
+          return;
+        }
+        void runFolderExport(this.app, this, folder);
+      },
+    });
+
+    this.addCommand({
+      id: "export-notes",
+      name: "Export notes",
+      callback: () => {
+        void runFolderExport(this.app, this, activeNoteFolder(this.app) ?? "");
+      },
+    });
+
+    this.registerEvent(
+      this.app.workspace.on("file-menu", (menu, file) => {
+        if (!(file instanceof TFolder)) return;
+        menu.addItem((item) => {
+          item.setTitle("Exportar carpeta…").setIcon("download").onClick(() => {
+            void runFolderExport(this.app, this, file.path === "/" ? "" : file.path);
+          });
+        });
+      }),
+    );
   }
 
   async saveSettings(): Promise<void> {

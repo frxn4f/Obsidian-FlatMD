@@ -21,6 +21,7 @@ import {
   renderEmbeddedImage,
   renderExternalLink,
   renderMissingResourceComment,
+  visibleImageText,
 } from "./renderImage.ts";
 import type { DirectImage, ImageDefinition, ImageOccurrence, ReferenceImage } from "./scanMarkdown.ts";
 import { scanMarkdown } from "./scanMarkdown.ts";
@@ -38,6 +39,7 @@ export interface ConvertMarkdownOptions {
   reader: ResourceReader;
   signal?: AbortSignal;
   onProgress?: (progress: { completed: number; total: number }) => void | Promise<void>;
+  encodedCache?: Map<string, EncodedImage>;
 }
 
 interface ImageJob {
@@ -50,7 +52,6 @@ interface ImageJob {
   title: string | null;
   width: number | null;
   height: number | null;
-  useFileNameWhenAltMissing: boolean;
 }
 
 interface MissingDefinitionJob {
@@ -160,7 +161,6 @@ function referenceJob(occurrence: ReferenceImage, definition: ImageDefinition | 
     title: definition.title,
     width: occurrence.width,
     height: occurrence.height,
-    useFileNameWhenAltMissing: false,
   };
 }
 
@@ -175,7 +175,6 @@ function imageJob(occurrence: DirectImage): ImageJob {
     title: occurrence.title,
     width: occurrence.width,
     height: occurrence.height,
-    useFileNameWhenAltMissing: occurrence.kind === "wiki",
   };
 }
 
@@ -242,10 +241,10 @@ async function convertJob(state: ConversionState, job: Job): Promise<void> {
     return;
   }
 
-  const alt = job.alt === null && job.useFileNameWhenAltMissing ? resolved.name : (job.alt ?? "");
+  const text = visibleImageText(resolved.name, job.alt, job.title);
   const value = renderEmbeddedImage({
-    alt,
-    title: job.title,
+    alt: text.alt,
+    title: text.title,
     width: job.width,
     height: job.height,
     dataUri: buildDataUri(loaded.image.mimeType, loaded.image.base64),
@@ -375,7 +374,7 @@ function createState(options: ConvertMarkdownOptions): ConversionState {
     errors: [],
     outputBytes: utf8ByteLength(options.markdown),
     binaryCache: new Map(),
-    encodedCache: new Map(),
+    encodedCache: options.encodedCache ?? new Map<string, EncodedImage>(),
   };
 }
 

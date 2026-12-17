@@ -22,7 +22,7 @@ for (const key of required) {
   }
 }
 
-if (!bundle.includes("Copy note") || !bundle.includes("Export note")) {
+if (!bundle.includes("Copy note") || !bundle.includes("Export note") || !bundle.includes("Export folder")) {
   throw new Error("main.js no incluye los comandos del plugin.");
 }
 

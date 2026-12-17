@@ -1,9 +1,10 @@
 {
   "id": "self-contained-markdown-exporter",
   "name": "FlatMD - Self Contained Exporter",
-  "version": "0.1.1",
+  "version": "1.0.0",
   "minAppVersion": "1.5.0",
-  "description": "Copia o exporta una nota como Markdown autocontenido, con las imágenes locales incrustadas en Data URI.",
+  "description": "Copy or export notes as self-contained Markdown, with local images embedded as data URIs.",
   "author": "FRXN",
+  "authorUrl": "https://frxn4fp.gitbook.io/",
   "isDesktopOnly": false
 }

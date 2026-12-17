@@ -1,8 +1,8 @@
 {
   "name": "self-contained-markdown-exporter",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Plugin de Obsidian para copiar y exportar una nota como Markdown autocontenido.",
+  "description": "Copy or export Obsidian notes as self-contained Markdown, with local images embedded as data URIs.",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -24,5 +24,8 @@
     "obsidian": "^1.10.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.4"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4"
   }
 }

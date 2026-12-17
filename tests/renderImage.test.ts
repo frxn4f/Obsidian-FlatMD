@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { renderEmbeddedImage, renderExternalLink, renderMissingResourceComment } from "../src/processors/renderImage.ts";
+import {
+  renderEmbeddedImage,
+  renderExternalLink,
+  renderMissingResourceComment,
+  visibleImageText,
+} from "../src/processors/renderImage.ts";
 
 const dataUri = "data:image/png;base64,aaaa";
 
@@ -35,6 +40,25 @@ describe("renderEmbeddedImage", () => {
       dataUri,
     });
     assert.equal(rendered, `<img src="${dataUri}" alt="a&quot;b&lt;c&amp;d" width="10">`);
+  });
+});
+
+describe("visibleImageText", () => {
+  it("uses the file name as alt text when the note has none", () => {
+    assert.deepEqual(visibleImageText("plano.png", null, null), { alt: "plano.png", title: null });
+    assert.deepEqual(visibleImageText("plano.png", "  ", "Sala"), { alt: "plano.png", title: "Sala" });
+  });
+
+  it("keeps a custom alt and puts the file name in the title", () => {
+    assert.deepEqual(visibleImageText("plano.png", "Esquema", null), { alt: "Esquema", title: "plano.png" });
+    assert.deepEqual(visibleImageText("plano.png", "Esquema", "Sala"), {
+      alt: "Esquema",
+      title: "plano.png Sala",
+    });
+  });
+
+  it("does not repeat the file name when it is already the alt text", () => {
+    assert.deepEqual(visibleImageText("plano.png", "plano.png", "Sala"), { alt: "plano.png", title: "Sala" });
   });
 });
 

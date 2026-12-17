@@ -16,4 +16,4 @@ Usa las plantillas del repositorio. En un error, incluye un fragmento mínimo de
 
 No hace falta abrir un informe si el cambio ya está descrito en la pull request.
 
-No subas `node_modules/`, `main.js` ni archivos de un vault. La licencia del proyecto todavía no está decidida: no añadas un archivo `LICENSE` por tu cuenta.
+No subas `node_modules/`, `main.js` ni archivos de un vault. La licencia es MIT y está en [LICENSE](LICENSE).

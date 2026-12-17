@@ -1,10 +1,12 @@
-import { DEFAULT_SETTINGS, MEGABYTE, type PluginSettings } from "../types.ts";
+import { DEFAULT_SETTINGS, MEGABYTE, type PluginSettings, type ZipFileNames, type ZipLayout } from "../types.ts";
 
 export function mergeSettings(saved: unknown): PluginSettings {
   const record = isRecord(saved) ? saved : {};
   return {
     exportFolder: readString(record.exportFolder, DEFAULT_SETTINGS.exportFolder),
     exportFileNamePattern: readPattern(record.exportFileNamePattern),
+    zipLayout: readLayout(record.zipLayout),
+    zipFileNames: readZipFileNames(record.zipFileNames),
     maxImageBytes: readBytes(record.maxImageBytes, DEFAULT_SETTINGS.maxImageBytes),
     maxDocumentBytes: readBytes(record.maxDocumentBytes, DEFAULT_SETTINGS.maxDocumentBytes),
     missingResourceBehavior: record.missingResourceBehavior === "placeholder" ? "placeholder" : "keep",
@@ -32,6 +34,14 @@ export function megabytesToBytes(input: string): number | null {
   const value = Number(normalized);
   if (!Number.isFinite(value) || value < 0) return null;
   return Math.round(value * MEGABYTE);
+}
+
+function readLayout(value: unknown): ZipLayout {
+  return value === "flat" ? "flat" : "tree";
+}
+
+function readZipFileNames(value: unknown): ZipFileNames {
+  return value === "pattern" ? "pattern" : "original";
 }
 
 function readPattern(value: unknown): string {

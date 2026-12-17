@@ -18,6 +18,15 @@ describe("settings", () => {
     assert.equal(settings.convertImages, false);
     assert.equal(settings.preserveExternalReferences, true);
     assert.equal(settings.exportFileNamePattern, "{{noteName}}");
+    assert.equal(settings.zipLayout, "tree");
+    assert.equal(settings.zipFileNames, "original");
+  });
+
+  it("keeps a valid zip layout and file name mode", () => {
+    const settings = mergeSettings({ zipLayout: "flat", zipFileNames: "pattern" });
+    assert.equal(settings.zipLayout, "flat");
+    assert.equal(settings.zipFileNames, "pattern");
+    assert.equal(mergeSettings({ zipLayout: "otro", zipFileNames: "otro" }).zipLayout, "tree");
   });
 
   it("accepts zero as a disabled limit and a comma as a decimal separator", () => {

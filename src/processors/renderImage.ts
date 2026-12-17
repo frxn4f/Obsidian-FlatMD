@@ -6,6 +6,22 @@ export interface EmbeddedImage {
   dataUri: string;
 }
 
+/**
+ * Keeps the file name readable in the exported source.
+ * With no alt text, the name becomes the alt. With alt text, the name goes in the title.
+ * A title that already exists stays after the file name. The name is not repeated when it is already the alt.
+ */
+export function visibleImageText(
+  fileName: string,
+  alt: string | null,
+  title: string | null,
+): { alt: string; title: string | null } {
+  const ownAlt = alt?.trim() ?? "";
+  const ownTitle = title?.trim() ? title.trim() : null;
+  if (!ownAlt || ownAlt === fileName) return { alt: ownAlt || fileName, title: ownTitle };
+  return { alt: ownAlt, title: ownTitle ? `${fileName} ${ownTitle}` : fileName };
+}
+
 export function renderEmbeddedImage(image: EmbeddedImage): string {
   const safeAlt = isSafeMarkdownAlt(image.alt);
   const safeTitle = image.title === null || isSafeTitle(image.title);

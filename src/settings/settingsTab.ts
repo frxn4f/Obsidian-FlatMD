@@ -54,6 +54,34 @@ export class ExporterSettingTab extends PluginSettingTab {
         });
       });
 
+    new Setting(containerEl)
+      .setName("Estructura del zip")
+      .setDesc("Al exportar una carpeta. Conservar subcarpetas mantiene la ruta dentro de la carpeta elegida. Aplanar junta todas las notas en la raíz del zip.")
+      .addDropdown((dropdown) => {
+        dropdown
+          .addOption("tree", "Conservar subcarpetas")
+          .addOption("flat", "Aplanar en la raíz")
+          .setValue(this.plugin.settings.zipLayout)
+          .onChange((value) => {
+            this.plugin.settings.zipLayout = value === "flat" ? "flat" : "tree";
+            void this.plugin.saveSettings();
+          });
+      });
+
+    new Setting(containerEl)
+      .setName("Nombres dentro del zip")
+      .setDesc("Nombre original conserva el de cada nota. La otra opción usa el patrón de «Nombre del archivo».")
+      .addDropdown((dropdown) => {
+        dropdown
+          .addOption("original", "Nombre original")
+          .addOption("pattern", "Patrón del nombre de archivo")
+          .setValue(this.plugin.settings.zipFileNames)
+          .onChange((value) => {
+            this.plugin.settings.zipFileNames = value === "pattern" ? "pattern" : "original";
+            void this.plugin.saveSettings();
+          });
+      });
+
     this.addByteLimit(
       containerEl,
       "Tamaño máximo por imagen",
@@ -107,6 +135,9 @@ export class ExporterSettingTab extends PluginSettingTab {
           void this.plugin.saveSettings();
         });
       });
+
+    new Setting(containerEl).setName("Créditos").setHeading();
+    renderCredits(containerEl);
   }
 
   private addByteLimit(
@@ -131,4 +162,22 @@ export class ExporterSettingTab extends PluginSettingTab {
         });
       });
   }
+}
+
+const CREDIT_LINKS = [
+  { href: "https://frxn4fp.gitbook.io/", text: "Blog" },
+  { href: "https://linkedin.com/in/frxn", text: "LinkedIn" },
+  { href: "https://github.com/frxn4f/Obsidian-FlatMD", text: "GitHub" },
+];
+
+export function renderCredits(containerEl: HTMLElement): void {
+  containerEl.createEl("p", {
+    text: "FRXN. FlatMD existe para pegar una nota en GitBook con las imágenes ya incrustadas.",
+  });
+  const links = containerEl.createEl("p");
+  CREDIT_LINKS.forEach((credit, index) => {
+    if (index > 0) links.createSpan({ text: " · " });
+    const anchor = links.createEl("a", { text: credit.text, href: credit.href });
+    anchor.setAttr("rel", "noopener");
+  });
 }

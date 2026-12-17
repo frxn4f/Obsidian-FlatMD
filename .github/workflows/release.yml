@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run check
+      - run: node scripts/check-release-tag.mjs "${GITHUB_REF_NAME}"
+      - run: node scripts/stage-release.mjs
+
+      - name: Attach main.js and manifest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag="$GITHUB_REF_NAME"
+          notes="release-notes/${tag}.md"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release/main.js release/manifest.json --clobber
+            if [ -f "$notes" ]; then
+              gh release edit "$tag" --notes-file "$notes"
+            fi
+          elif [ -f "$notes" ]; then
+            gh release create "$tag" release/main.js release/manifest.json --title "$tag" --notes-file "$notes"
+          else
+            gh release create "$tag" release/main.js release/manifest.json --title "$tag" --notes "Release ${tag}"
+          fi

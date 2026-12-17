@@ -1,8 +1,13 @@
 export const MEGABYTE = 1024 * 1024;
 
+export type ZipLayout = "tree" | "flat";
+export type ZipFileNames = "original" | "pattern";
+
 export interface PluginSettings {
   exportFolder: string;
   exportFileNamePattern: string;
+  zipLayout: ZipLayout;
+  zipFileNames: ZipFileNames;
   maxImageBytes: number;
   maxDocumentBytes: number;
   missingResourceBehavior: "keep" | "placeholder";
@@ -14,6 +19,8 @@ export interface PluginSettings {
 export const DEFAULT_SETTINGS: PluginSettings = {
   exportFolder: "",
   exportFileNamePattern: "{{noteName}}",
+  zipLayout: "tree",
+  zipFileNames: "original",
   maxImageBytes: 8 * MEGABYTE,
   maxDocumentBytes: 30 * MEGABYTE,
   missingResourceBehavior: "keep",
